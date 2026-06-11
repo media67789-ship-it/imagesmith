@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ImageSmith AI</title>
+<meta name="theme-color" content="#7C3AED">
+<link rel="manifest" href="manifest.json">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0A0A0F;color:#F0F0FF;font-family:'Inter',sans-serif;min-height:100vh}
+header{background:#13131A;border-bottom:1px solid #2A2A3A;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo{font-size:20px;font-weight:700;background:linear-gradient(135deg,#A855F7,#7C3AED);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.tabs{display:flex;gap:6px}
+.tab{padding:8px 14px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:500;transition:all .2s}
+.tab.active{background:#7C3AED;color:#fff}
+.tab:not(.active){background:transparent;color:#8888AA}
+main{padding:20px 16px;max-width:680px;margin:0 auto}
+.card{background:#1A1A24;border:1px solid #2A2A3A;border-radius:16px;padding:20px;margin-bottom:16px}
+label{font-size:12px;font-weight:600;color:#8888AA;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;display:block}
+textarea{width:100%;background:#13131A;border:1px solid #2A2A3A;border-radius:10px;color:#F0F0FF;padding:12px;font-size:15px;resize:none;outline:none;font-family:inherit;line-height:1.5}
+textarea:focus{border-color:#7C3AED}
+.styles{display:flex;gap:8px;flex-wrap:wrap}
+.style-btn{padding:7px 12px;border-radius:8px;border:1px solid #2A2A3A;background:#13131A;color:#8888AA;cursor:pointer;font-size:12px;font-weight:500;transition:all .15s}
+.style-btn.active{border-color:#7C3AED;background:rgba(124,58,237,.15);color:#A855F7}
+.sizes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.size-btn{padding:10px 6px;border-radius:8px;border:1px solid #2A2A3A;background:#13131A;color:#8888AA;cursor:pointer;font-size:11px;font-weight:500;text-align:center;transition:all .15s}
+.size-btn.active{border-color:#7C3AED;background:rgba(124,58,237,.15);color:#A855F7}
+.btn-primary{width:100%;padding:14px;border-radius:10px;border:none;background:linear-gradient(135deg,#7C3AED,#A855F7);color:#fff;font-weight:600;font-size:15px;cursor:pointer;box-shadow:0 4px 20px rgba(124,58,237,.35)}
+.btn-primary:disabled{opacity:.6}
+.error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:12px;color:#EF4444;font-size:13px;margin-bottom:16px}
+.spinner{text-align:center;padding:40px 20px}
+.spin{width:48px;height:48px;border:3px solid #2A2A3A;border-top-color:#7C3AED;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.result-img{width:100%;border-radius:12px;display:block}
+.action-btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn-sm{padding:8px 14px;border-radius:8px;border:1px solid #2A2A3A;background:#13131A;color:#F0F0FF;cursor:pointer;font-size:12px;font-weight:500}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gallery-item{background:#1A1A24;border:1px solid #2A2A3A;border-radius:14px;overflow:hidden}
+.gallery-item img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.gallery-info{padding:10px 12px}
+.gallery-info p{font-size:11px;color:#8888AA;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-bottom:6px}
+.gallery-actions{display:flex;gap:6px}
+.btn-xs{padding:5px 10px;border-radius:6px;border:1px solid #2A2A3A;background:#13131A;color:#8888AA;cursor:pointer;font-size:11px}
+.empty{text-align:center;padding:60px 20px;color:#8888AA}
+.empty-icon{font-size:48px;margin-bottom:12px}
+.hidden{display:none}
+.hint{font-size:11px;color:#3A3A5A;margin-top:6px}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">⚡ ImageSmith</span>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('generate')">✨ Generate</button>
+    <button class="tab" onclick="showTab('history')" id="history-tab">🖼 History</button>
+  </div>
+</header>
+
+<main>
+  <!-- Generate Tab -->
+  <div id="tab-generate">
+    <div class="card">
+      <label>Prompt</label>
+      <textarea id="prompt" rows="4" placeholder="Describe the image you want...&#10;e.g. A mystical forest with glowing fireflies at dusk"></textarea>
+      <p class="hint">Ctrl+Enter to generate</p>
+    </div>
+
+    <div class="card">
+      <label>Style</label>
+      <div class="styles" id="styles"></div>
+    </div>
+
+    <div class="card">
+      <label>Size</label>
+      <div class="sizes" id="sizes"></div>
+    </div>
+
+    <div id="error-box" class="error hidden"></div>
+
+    <button class="btn-primary" onclick="generate()" id="gen-btn">✨ Generate Image</button>
+
+    <div id="loading" class="card hidden" style="margin-top:16px">
+      <div class="spinner"><div class="spin"></div><p style="color:#8888AA;font-size:14px">Generating image…</p><p style="color:#3A3A5A;font-size:12px;margin-top:4px">Usually 5–15 seconds</p></div>
+    </div>
+
+    <div id="result" class="card hidden" style="margin-top:16px">
+      <label>Result</label>
+      <img id="result-img" class="result-img" src="" alt="">
+      <div class="action-btns">
+        <button class="btn-sm" onclick="makeVariation()">🔄 Variation</button>
+        <button class="btn-sm" onclick="downloadImg()">⬇️ Download</button>
+        <button class="btn-sm" onclick="remixImg()">🎲 Remix</button>
+      </div>
+      <p id="result-prompt" style="margin-top:10px;font-size:12px;color:#8888AA;line-height:1.4"></p>
+    </div>
+  </div>
+
+  <!-- History Tab -->
+  <div id="tab-history" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2 style="font-size:16px;font-weight:600">Generation History</h2>
+      <button class="btn-sm" onclick="clearHistory()">Clear All</button>
+    </div>
+    <div id="gallery"></div>
+  </div>
+</main>
+
+<script>
+const PRESETS=[
+  {id:'none',label:'None',emoji:'✨',prompt:''},
+  {id:'realistic',label:'Realistic',emoji:'📷',prompt:'photorealistic, 8k, detailed'},
+  {id:'anime',label:'Anime',emoji:'🌸',prompt:'anime style, studio ghibli, vibrant colors'},
+  {id:'oil',label:'Oil Paint',emoji:'🎨',prompt:'oil painting, impressionist, textured brushstrokes'},
+  {id:'cyber',label:'Cyberpunk',emoji:'🌆',prompt:'cyberpunk, neon lights, futuristic city'},
+  {id:'pixel',label:'Pixel Art',emoji:'👾',prompt:'pixel art, 16-bit, retro game style'},
+  {id:'fantasy',label:'Fantasy',emoji:'🐉',prompt:'epic fantasy, magical, mystical illustration'},
+  {id:'sketch',label:'Sketch',emoji:'✏️',prompt:'pencil sketch, hand drawn, detailed linework'},
+];
+const SIZES=[
+  {id:'512x512',label:'Square 1:1',w:512,h:512},
+  {id:'768x512',label:'Landscape',w:768,h:512},
+  {id:'512x768',label:'Portrait',w:512,h:768},
+];
+
+let currentStyle='none';
+let currentSize='512x512';
+let currentItem=null;
+let history=JSON.parse(localStorage.getItem('is_history')||'[]');
+
+// Build style buttons
+const stylesEl=document.getElementById('styles');
+PRESETS.forEach(p=>{
+  const b=document.createElement('button');
+  b.className='style-btn'+(p.id===currentStyle?' active':'');
+  b.textContent=p.emoji+' '+p.label;
+  b.onclick=()=>{currentStyle=p.id;document.querySelectorAll('.style-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active')};
+  stylesEl.appendChild(b);
+});
+
+// Build size buttons
+const sizesEl=document.getElementById('sizes');
+SIZES.forEach(s=>{
+  const b=document.createElement('button');
+  b.className='size-btn'+(s.id===currentSize?' active':'');
+  b.innerHTML=s.label+'<br><span style="font-size:10px;opacity:.6">'+s.id+'</span>';
+  b.onclick=()=>{currentSize=s.id;document.querySelectorAll('.size-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active')};
+  sizesEl.appendChild(b);
+});
+
+document.getElementById('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.ctrlKey)generate()});
+
+function buildUrl(prompt,style,size,seed){
+  const preset=PRESETS.find(p=>p.id===style);
+  const full=[prompt,preset?.prompt].filter(Boolean).join(', ');
+  const s=SIZES.find(x=>x.id===size)||SIZES[0];
+  const actualSeed=seed||Math.floor(Math.random()*999999);
+  return{url:`https://image.pollinations.ai/prompt/${encodeURIComponent(full)}?width=${s.w}&height=${s.h}&seed=${actualSeed}&nologo=true`,seed:actualSeed};
+}
+
+async function generate(overridePrompt,overrideSeed){
+  const p=overridePrompt||document.getElementById('prompt').value.trim();
+  if(!p){showError('Please enter a prompt first.');return;}
+  hideError();
+  document.getElementById('loading').classList.remove('hidden');
+  document.getElementById('result').classList.add('hidden');
+  document.getElementById('gen-btn').disabled=true;
+
+  const{url,seed}=buildUrl(p,currentStyle,currentSize,overrideSeed);
+  try{
+    await new Promise((res,rej)=>{const img=new Image();img.onload=res;img.onerror=rej;img.src=url});
+    currentItem={id:Date.now(),url,prompt:p,style:currentStyle,size:currentSize,seed,createdAt:new Date().toISOString()};
+    history=[currentItem,...history].slice(0,100);
+    localStorage.setItem('is_history',JSON.stringify(history));
+    document.getElementById('result-img').src=url;
+    document.getElementById('result-prompt').textContent=p;
+    document.getElementById('result').classList.remove('hidden');
+    updateHistoryTab();
+  }catch{showError('Generation failed. Please try again.');}
+  finally{document.getElementById('loading').classList.add('hidden');document.getElementById('gen-btn').disabled=false;}
+}
+
+function makeVariation(){if(currentItem)generate(currentItem.prompt);}
+function remixImg(){if(currentItem)generate(currentItem.prompt+', different angle, different style');}
+function downloadImg(){if(!currentItem)return;const a=document.createElement('a');a.href=currentItem.url;a.download='imagesmith-'+currentItem.seed+'.png';a.target='_blank';a.click();}
+
+function showError(msg){const e=document.getElementById('error-box');e.textContent='⚠️ '+msg;e.classList.remove('hidden');}
+function hideError(){document.getElementById('error-box').classList.add('hidden');}
+
+function showTab(tab){
+  document.getElementById('tab-generate').classList.toggle('hidden',tab!=='generate');
+  document.getElementById('tab-history').classList.toggle('hidden',tab!=='history');
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',(tab==='generate'&&i===0)||(tab==='history'&&i===1)));
+  if(tab==='history')updateHistoryTab();
+}
+
+function updateHistoryTab(){
+  const tab=document.getElementById('history-tab');
+  tab.textContent='🖼 History ('+history.length+')';
+  const g=document.getElementById('gallery');
+  if(history.length===0){g.innerHTML='<div class="empty"><div class="empty-icon">🖼</div><p>No images yet</p><p style="font-size:13px;margin-top:6px;color:#3A3A5A">Generate your first image!</p></div>';return;}
+  g.innerHTML='<div class="gallery">'+history.map(item=>`
+    <div class="gallery-item">
+      <img src="${item.url}" alt="${item.prompt}" loading="lazy">
+      <div class="gallery-info">
+        <p>${item.prompt}</p>
+        <div class="gallery-actions">
+          <button class="btn-xs" onclick="reuseItem('${item.id}')">🔄</button>
+          <button class="btn-xs" onclick="dlItem('${item.id}')">⬇️</button>
+          <button class="btn-xs" onclick="delItem('${item.id}')">🗑️</button>
+        </div>
+      </div>
+    </div>`).join('')+'</div>';
+}
+
+function reuseItem(id){const item=history.find(h=>h.id==id);if(!item)return;document.getElementById('prompt').value=item.prompt;currentStyle=item.style;currentSize=item.size;showTab('generate');}
+function dlItem(id){const item=history.find(h=>h.id==id);if(!item)return;const a=document.createElement('a');a.href=item.url;a.download='imagesmith-'+item.seed+'.png';a.target='_blank';a.click();}
+function delItem(id){history=history.filter(h=>h.id!=id);localStorage.setItem('is_history',JSON.stringify(history));updateHistoryTab();}
+function clearHistory(){if(confirm('Clear all history?')){history=[];localStorage.setItem('is_history','[]');updateHistoryTab();}}
+
+updateHistoryTab();
+</script>
+</body>
+</html>
