@@ -43,7 +43,6 @@ textarea:focus{border-color:#7C3AED}
 .btn-xs{padding:5px 10px;border-radius:6px;border:1px solid #2A2A3A;background:#13131A;color:#8888AA;cursor:pointer;font-size:11px}
 .empty{text-align:center;padding:60px 20px;color:#8888AA}
 .hidden{display:none}
-.hint{font-size:11px;color:#3A3A5A;margin-top:6px}
 </style>
 </head>
 <body>
@@ -59,7 +58,6 @@ textarea:focus{border-color:#7C3AED}
     <div class="card">
       <label>Prompt</label>
       <textarea id="prompt" rows="4" placeholder="Describe the image you want...&#10;e.g. A mystical forest with glowing fireflies at dusk"></textarea>
-      <p class="hint">Type your idea and tap Generate</p>
     </div>
     <div class="card">
       <label>Style</label>
@@ -94,15 +92,16 @@ textarea:focus{border-color:#7C3AED}
   </div>
 </main>
 <script>
+const PROXY='https://imagesmith-proxy.media67789.workers.dev';
 const PRESETS=[
   {id:'none',label:'None',emoji:'✨',prompt:''},
-  {id:'realistic',label:'Realistic',emoji:'📷',prompt:'photorealistic, 8k, ultra detailed, sharp focus'},
-  {id:'anime',label:'Anime',emoji:'🌸',prompt:'anime style, studio ghibli, vibrant colors, detailed'},
+  {id:'realistic',label:'Realistic',emoji:'📷',prompt:'photorealistic, 8k, ultra detailed'},
+  {id:'anime',label:'Anime',emoji:'🌸',prompt:'anime style, studio ghibli, vibrant colors'},
   {id:'oil',label:'Oil Paint',emoji:'🎨',prompt:'oil painting, impressionist, textured brushstrokes'},
-  {id:'cyber',label:'Cyberpunk',emoji:'🌆',prompt:'cyberpunk, neon lights, futuristic city, blade runner style'},
-  {id:'pixel',label:'Pixel Art',emoji:'👾',prompt:'pixel art, 16-bit, retro game style, clean pixels'},
-  {id:'fantasy',label:'Fantasy',emoji:'🐉',prompt:'epic fantasy art, magical, mystical, highly detailed illustration'},
-  {id:'sketch',label:'Sketch',emoji:'✏️',prompt:'pencil sketch, hand drawn, detailed linework, artistic'},
+  {id:'cyber',label:'Cyberpunk',emoji:'🌆',prompt:'cyberpunk, neon lights, futuristic city'},
+  {id:'pixel',label:'Pixel Art',emoji:'👾',prompt:'pixel art, 16-bit, retro game style'},
+  {id:'fantasy',label:'Fantasy',emoji:'🐉',prompt:'epic fantasy, magical, mystical illustration'},
+  {id:'sketch',label:'Sketch',emoji:'✏️',prompt:'pencil sketch, hand drawn, detailed linework'},
 ];
 const SIZES=[
   {id:'512x512',label:'Square 1:1',w:512,h:512},
@@ -135,8 +134,7 @@ function buildUrl(prompt,style,size,seed){
   const full=[prompt,preset?.prompt].filter(Boolean).join(', ');
   const s=SIZES.find(x=>x.id===size)||SIZES[0];
   const actualSeed=seed||Math.floor(Math.random()*999999);
-  const encoded=encodeURIComponent(full);
-  return{url:`https://image.pollinations.ai/prompt/${encoded}?width=${s.w}&height=${s.h}&seed=${actualSeed}&nologo=true&enhance=true`,seed:actualSeed};
+  return{url:`${PROXY}?prompt=${encodeURIComponent(full)}&width=${s.w}&height=${s.h}&seed=${actualSeed}`,seed:actualSeed};
 }
 
 async function generate(overridePrompt,overrideSeed){
@@ -152,22 +150,22 @@ async function generate(overridePrompt,overrideSeed){
       const img=new Image();
       img.onload=res;
       img.onerror=rej;
-      img.src=url+'&t='+Date.now();
+      img.src=url;
       setTimeout(rej,60000);
     });
-    currentItem={id:Date.now(),url:url+'&t='+Date.now(),prompt:p,style:currentStyle,size:currentSize,seed,createdAt:new Date().toISOString()};
+    currentItem={id:Date.now(),url,prompt:p,style:currentStyle,size:currentSize,seed,createdAt:new Date().toISOString()};
     history=[currentItem,...history].slice(0,100);
     try{localStorage.setItem('is_h',JSON.stringify(history))}catch{}
-    document.getElementById('result-img').src=currentItem.url;
+    document.getElementById('result-img').src=url;
     document.getElementById('result-prompt').textContent=p;
     document.getElementById('result').classList.remove('hidden');
     updateHistoryTab();
-  }catch{showError('Generation failed. Server may be busy — please try again in a moment.');}
+  }catch{showError('Generation failed. Please try again.');}
   finally{document.getElementById('loading').classList.add('hidden');document.getElementById('gen-btn').disabled=false;}
 }
 
 function makeVariation(){if(currentItem)generate(currentItem.prompt);}
-function remixImg(){if(currentItem)generate(currentItem.prompt+', different composition, creative variation');}
+function remixImg(){if(currentItem)generate(currentItem.prompt+', different composition');}
 function downloadImg(){if(!currentItem)return;const a=document.createElement('a');a.href=currentItem.url;a.download='imagesmith.png';a.target='_blank';a.click();}
 function showError(msg){const e=document.getElementById('error-box');e.textContent='⚠️ '+msg;e.classList.remove('hidden');}
 function hideError(){document.getElementById('error-box').classList.add('hidden');}
